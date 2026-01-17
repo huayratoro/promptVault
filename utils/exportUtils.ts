@@ -1,4 +1,4 @@
-import { Prompt } from './types';
+import { Prompt } from '../types';
 
 /**
  * Exporta un prompt individual a JSON con la versión actual
