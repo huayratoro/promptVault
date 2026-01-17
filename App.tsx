@@ -4,10 +4,9 @@ import PromptCard from './components/PromptCard';
 import PromptEditor from './components/PromptEditor';
 import { Prompt, PromptFormData } from './types';
 import { Plus, Search, Tag, Layers, Moon, Sun, Bot, Monitor, Download } from './components/Icons';
-import { exportAllPrompts } from './utils/exportUtils';
 
 function App() {
-  const { prompts, addPrompt, updatePrompt, deletePrompt, restoreVersion } = usePrompts();
+  const { prompts, addPrompt, updatePrompt, deletePrompt, restoreVersion, exportBackup, importBackup } = usePrompts();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [selectedModel, setSelectedModel] = useState<string | null>(null);
@@ -65,6 +64,24 @@ function App() {
     } else {
       addPrompt(data);
     }
+  };
+
+  const handleImportBackup = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file) {
+        const result = await importBackup(file);
+        if (result.success) {
+          alert(`✓ ${result.message}`);
+        } else {
+          alert(`✗ Error: ${result.message}`);
+        }
+      }
+    };
+    input.click();
   };
 
   return (
@@ -153,11 +170,18 @@ function App() {
           </div>
           <div className="ml-4 flex gap-2">
             <button 
-              onClick={() => exportAllPrompts(prompts)}
+              onClick={exportBackup}
               className="hidden md:flex bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-medium shadow-sm hover:shadow-md transition-all items-center gap-2 active:scale-95"
               title="Export database backup"
             >
-              <Download size={20} /> Backup
+              <Download size={20} /> Export
+            </button>
+            <button 
+              onClick={handleImportBackup}
+              className="hidden md:flex bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-medium shadow-sm hover:shadow-md transition-all items-center gap-2 active:scale-95"
+              title="Import database backup"
+            >
+              <Download size={20} className="rotate-180" /> Import
             </button>
             <button 
               onClick={handleOpenCreate}
@@ -168,11 +192,18 @@ function App() {
             {/* Mobile Buttons */}
             <div className="md:hidden flex gap-1">
               <button 
-                onClick={() => exportAllPrompts(prompts)}
+                onClick={exportBackup}
                 className="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 p-2 rounded-lg"
                 title="Export backup"
               >
                 <Download size={20} />
+              </button>
+              <button 
+                onClick={handleImportBackup}
+                className="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 p-2 rounded-lg"
+                title="Import backup"
+              >
+                <Download size={20} className="rotate-180" />
               </button>
               <button 
                 onClick={handleOpenCreate}
