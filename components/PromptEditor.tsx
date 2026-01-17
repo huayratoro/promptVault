@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Prompt, PromptFormData } from '../types';
-import { X, Layers, Clock, RotateCcw } from './Icons';
+import { X, Layers, Clock, RotateCcw, Download } from './Icons';
+import { exportPrompt } from '../utils/exportUtils';
 
 interface PromptEditorProps {
   prompt?: Prompt; // If undefined, we are in create mode
@@ -226,20 +227,30 @@ const PromptEditor: React.FC<PromptEditorProps> = ({ prompt, isOpen, onClose, on
 
         {/* Footer */}
         <div className="p-6 border-t border-gray-100 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-800/50 rounded-b-2xl">
-          <div>
+          <div className="flex gap-3">
             {prompt && activeTab === 'edit' && (
-              <button 
-                type="button" 
-                onClick={() => {
-                   if(confirm('Delete this prompt permanently?')) {
-                     onDelete(prompt.id);
-                     onClose();
-                   }
-                }}
-                className="text-red-500 hover:text-red-700 text-sm font-medium flex items-center gap-2"
-              >
-                Delete Prompt
-              </button>
+              <>
+                <button 
+                  type="button" 
+                  onClick={() => exportPrompt(prompt)}
+                  className="text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 text-sm font-medium flex items-center gap-2 transition-colors"
+                  title="Export this prompt as JSON"
+                >
+                  <Download size={16} /> Export
+                </button>
+                <button 
+                  type="button" 
+                  onClick={() => {
+                     if(confirm('Delete this prompt permanently?')) {
+                       onDelete(prompt.id);
+                       onClose();
+                     }
+                  }}
+                  className="text-red-500 hover:text-red-700 text-sm font-medium flex items-center gap-2"
+                >
+                  Delete Prompt
+                </button>
+              </>
             )}
           </div>
           <div className="flex gap-3">

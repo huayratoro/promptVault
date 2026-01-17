@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { usePrompts } from './hooks/usePrompts';
 import PromptCard from './components/PromptCard';
 import PromptEditor from './components/PromptEditor';
+import ImportPreviewModal from './components/ImportPreviewModal';
 import { Prompt, PromptFormData } from './types';
 import { Plus, Search, Tag, Layers, Moon, Sun, Bot, Monitor, Download } from './components/Icons';
 
@@ -13,6 +14,7 @@ function App() {
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingPrompt, setEditingPrompt] = useState<Prompt | undefined>(undefined);
   const [theme, setTheme] = useState<'system' | 'dark' | 'light'>('system');
+  const [importPreview, setImportPreview] = useState<{ isOpen: boolean; type?: 'single' | 'backup'; data?: any[]; duplicates?: string[]; file?: File }>({ isOpen: false });
 
   // Handle Theme
   React.useEffect(() => {
@@ -73,15 +75,44 @@ function App() {
     input.onchange = async (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (file) {
-        const result = await importBackup(file);
-        if (result.success) {
-          alert(`✓ ${result.message}`);
-        } else {
-          alert(`✗ Error: ${result.message}`);
+        // First, get preview
+        const previewResult = await importBackup(file);
+        
+        if (!previewResult.success || !previewResult.preview) {
+          alert(`✗ Error: ${previewResult.message}`);
+          return;
         }
+
+        const { type, data, duplicates } = previewResult.preview;
+        
+        // Show preview modal
+        setImportPreview({
+          isOpen: true,
+          type,
+          data,
+          duplicates,
+          file
+        });
       }
     };
     input.click();
+  };
+
+  const handleConfirmImport = async (handleDuplicates?: 'skip' | 'replace') => {
+    if (!importPreview.file) return;
+    
+    const finalResult = await importBackup(importPreview.file, { 
+      skipPreview: true, 
+      handleDuplicates: handleDuplicates || 'skip'
+    });
+    
+    setImportPreview({ isOpen: false });
+    
+    if (finalResult.success) {
+      alert(`✓ ${finalResult.message}`);
+    } else {
+      alert(`✗ Error: ${finalResult.message}`);
+    }
   };
 
   return (
@@ -250,6 +281,16 @@ function App() {
         onSave={handleSave}
         onDelete={deletePrompt}
         onRestore={restoreVersion}
+      />
+
+      {/* Import Preview Modal */}
+      <ImportPreviewModal
+        isOpen={importPreview.isOpen}
+        onClose={() => setImportPreview({ isOpen: false })}
+        onConfirm={handleConfirmImport}
+        type={importPreview.type || 'backup'}
+        data={importPreview.data || []}
+        duplicates={importPreview.duplicates || []}
       />
     </div>
   );

@@ -8,15 +8,42 @@ La aplicación permite gestionar prompts para múltiples modelos de IA como GPT-
 
 ## ✨ Características Principales
 
-- **Gestión de Prompts**: Crea, edita y organiza tus prompts de manera estructurada
-- **Versionado**: Mantén un historial de versiones para cada prompt con notas opcionales
-- **Etiquetas y Categorización**: Organiza tus prompts con etiquetas personalizadas
-- **Búsqueda Avanzada**: Filtra por título, contenido, etiquetas o modelo de IA
-- **Soporte Multi-Modelo**: Compatible con GPT-4, GPT-3.5, Claude-3.5, Gemini y más
-- **Temas**: Soporte para modo claro, oscuro y automático según el sistema
-- **Exportación**: Exporta todos tus prompts a formatos compatibles
-- **Interfaz Responsiva**: Funciona perfectamente en desktop y dispositivos móviles
-- **Almacenamiento Local**: Utiliza IndexedDB para persistencia local de datos
+### 🎯 Gestión de Prompts
+- **CRUD Completo**: Crea, edita, elimina y visualiza prompts de manera estructurada
+- **Versionado Inteligente**: Mantén un historial completo de versiones con notas opcionales
+- **Restauración de Versiones**: Vuelve a cualquier versión anterior con un solo clic
+
+### 🏷️ Organización y Búsqueda
+- **Etiquetas Personalizadas**: Organiza tus prompts con múltiples tags
+- **Filtros Avanzados**: Por título, contenido, etiquetas o modelo de IA
+- **Búsqueda en Tiempo Real**: Encuentra instantáneamente lo que necesitas
+
+### 🤖 Soporte Multi-Modelo
+- GPT-4 / GPT-3.5 (OpenAI)
+- Claude 3.5 (Anthropic)
+- Gemini (Google)
+- Midjourney
+- Modelos personalizados
+
+### 💾 Importación y Exportación
+- **Exportar Prompt Individual**: Comparte prompts específicos como JSON
+- **Exportar Base Completa**: Backup completo de todos tus prompts
+- **Importación Inteligente**: Detecta automáticamente el formato (individual/backup)
+- **Preview de Importación**: Vista previa antes de confirmar
+- **Manejo de Duplicados**: Elige reemplazar u omitir prompts existentes
+- **Validación con Zod**: Seguridad y verificación de estructura de datos
+
+### 🎨 Interfaz y UX
+- **Temas**: Modo claro, oscuro y automático según el sistema
+- **Responsive**: Funciona perfectamente en desktop, tablet y móvil
+- **Modales Interactivos**: Experiencia visual profesional
+- **Dark Mode**: Soporte completo con tema oscuro elegante
+
+### 🔒 Almacenamiento y Seguridad
+- **IndexedDB**: Persistencia local sin necesidad de backend
+- **Sin Errores de Guardado**: Sistema robusto con debouncing y control de concurrencia
+- **Backup Automático**: Sistema de guardado inteligente cada 500ms
+- **Recuperación de Datos**: Exporta e importa para backup/migración
 
 ## 🛠️ Tecnologías Utilizadas
 

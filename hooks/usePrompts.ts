@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Dexie from 'dexie';
 import { Prompt, PromptFormData, Version } from '../types';
-import { validatePromptFormData } from '../utils/validation';
+import { validatePromptFormData, validatePrompt, validateBackup } from '../utils/validation';
 
 // Definir la base de datos Dexie
 class PromptVaultDB extends Dexie {
@@ -216,9 +216,9 @@ export const usePrompts = () => {
     URL.revokeObjectURL(url);
   }, [prompts]);
 
-  // Import prompts from JSON backup
-  const importBackup = useCallback((file: File) => {
-    return new Promise<{ success: boolean; message: string; count?: number }>((resolve) => {
+  // Import prompts from JSON backup (with preview and duplicate handling)
+  const importBackup = useCallback((file: File, options?: { skipPreview?: boolean; handleDuplicates?: 'skip' | 'replace' }) => {
+    return new Promise<{ success: boolean; message: string; count?: number; preview?: { type: 'single' | 'backup'; data: any; duplicates: string[] } }>((resolve) => {
       const reader = new FileReader();
       
       reader.onload = async (e) => {
@@ -226,32 +226,82 @@ export const usePrompts = () => {
           const json = e.target?.result as string;
           const data = JSON.parse(json);
           
-          if (!data.prompts || !Array.isArray(data.prompts)) {
-            resolve({ success: false, message: 'Formato de archivo inválido' });
-            return;
+          // Detect format type
+          let importType: 'single' | 'backup' | 'invalid';
+          let promptsToImport: Prompt[] = [];
+          
+          // Try validating as backup first
+          const backupValidation = validateBackup(data);
+          if (backupValidation.success) {
+            importType = 'backup';
+            promptsToImport = backupValidation.data.prompts;
+          } else {
+            // Try validating as single prompt
+            const promptValidation = validatePrompt(data);
+            if (promptValidation.success) {
+              importType = 'single';
+              promptsToImport = [promptValidation.data];
+            } else {
+              importType = 'invalid';
+              resolve({ 
+                success: false, 
+                message: 'Formato de archivo inválido. El archivo no es un prompt válido ni un backup completo.'
+              });
+              return;
+            }
           }
 
-          // Validate basic structure of each prompt
-          const validPrompts = data.prompts.filter((p: any) => 
-            p.id && p.title && p.currentVersionContent && p.history
-          );
-
-          if (validPrompts.length === 0) {
+          if (promptsToImport.length === 0) {
             resolve({ success: false, message: 'No se encontraron prompts válidos en el archivo' });
             return;
           }
 
-          // Merge with existing prompts (avoid duplicates by ID)
-          setPrompts((prev) => {
-            const existingIds = new Set(prev.map(p => p.id));
-            const newPrompts = validPrompts.filter((p: Prompt) => !existingIds.has(p.id));
-            return [...prev, ...newPrompts];
-          });
+          // Check for duplicates
+          const existingIds = new Set(prompts.map(p => p.id));
+          const duplicateIds = promptsToImport.filter(p => existingIds.has(p.id)).map(p => p.id);
+          
+          // If preview requested (default), return preview data
+          if (!options?.skipPreview) {
+            resolve({
+              success: true,
+              message: 'preview',
+              preview: {
+                type: importType,
+                data: promptsToImport,
+                duplicates: duplicateIds
+              }
+            });
+            return;
+          }
 
+          // Handle duplicates based on option
+          let finalPrompts: Prompt[];
+          if (duplicateIds.length > 0) {
+            if (options?.handleDuplicates === 'skip') {
+              finalPrompts = promptsToImport.filter(p => !existingIds.has(p.id));
+            } else if (options?.handleDuplicates === 'replace') {
+              // Remove existing and add new
+              setPrompts((prev) => prev.filter(p => !duplicateIds.includes(p.id)));
+              finalPrompts = promptsToImport;
+            } else {
+              // Should not reach here (preview handles this)
+              finalPrompts = promptsToImport.filter(p => !existingIds.has(p.id));
+            }
+          } else {
+            finalPrompts = promptsToImport;
+          }
+
+          // Import prompts
+          setPrompts((prev) => [...finalPrompts, ...prev]);
+
+          const message = importType === 'single' 
+            ? `1 prompt importado correctamente: "${finalPrompts[0]?.title}"` 
+            : `${finalPrompts.length} prompts importados correctamente`;
+          
           resolve({ 
             success: true, 
-            message: `${validPrompts.length} prompts importados correctamente`,
-            count: validPrompts.length
+            message,
+            count: finalPrompts.length
           });
         } catch (error) {
           resolve({ 
@@ -267,7 +317,7 @@ export const usePrompts = () => {
 
       reader.readAsText(file);
     });
-  }, []);
+  }, [prompts]);
 
   return {
     prompts,
