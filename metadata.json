@@ -1,0 +1,5 @@
+{
+  "name": "PromptVault",
+  "description": "A minimalist, version-controlled prompt management system for prompt engineers.",
+  "requestFramePermissions": []
+}
